@@ -1,9 +1,3 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: netbird_awg <noreply@nb-awg.cc>
-Date: Fri, 11 Dec 2026 20:18:27 +0300
-Subject: [PATCH] treewide: amneziawg support
-
-
 diff --git a/client/iface/configurer/amnezia_config.go b/client/iface/configurer/amnezia_config.go
 new file mode 100644
 index 000000000..4344e4146
@@ -279,7 +273,7 @@ index 0c6b1c03c..05a14a930 100644
  	if err != nil {
  		t.device.Close()
 diff --git a/client/iface/device/device_darwin.go b/client/iface/device/device_darwin.go
-index cf03c12fe..9e2dbfd62 100644
+index 25ec475ae..9d452ecb5 100644
 --- a/client/iface/device/device_darwin.go
 +++ b/client/iface/device/device_darwin.go
 @@ -27,9 +27,10 @@ type TunDevice struct {
@@ -434,14 +428,18 @@ index 2b5f0a2b7..804845da3 100644
  	if err != nil {
  		t.device.Close()
 diff --git a/client/iface/device/device_windows.go b/client/iface/device/device_windows.go
-index 4e9dd1eac..31794e702 100644
+index 8e4f89411..9fcdf8558 100644
 --- a/client/iface/device/device_windows.go
 +++ b/client/iface/device/device_windows.go
-@@ -30,9 +30,10 @@ type TunDevice struct {
+@@ -30,13 +30,14 @@ type TunDevice struct {
  	filteredDevice  *FilteredDevice
  	udpMux          *udpmux.UniversalUDPMuxDefault
  	configurer      WGConfigurer
 +	amneziaConfig   configurer.AmneziaConfig
+ 
+ 	// dnsRegGUID is the interface whose DNS registration values Create wrote and
+ 	// Close has to remove again.
+ 	dnsRegGUID string
  }
  
 -func NewTunDevice(name string, address wgaddr.Address, port int, key string, mtu uint16, iceBind *bind.ICEBind) *TunDevice {
@@ -449,7 +447,7 @@ index 4e9dd1eac..31794e702 100644
  	return &TunDevice{
  		name:    name,
  		address: address,
-@@ -40,6 +41,7 @@ func NewTunDevice(name string, address wgaddr.Address, port int, key string, mtu
+@@ -44,6 +45,7 @@ func NewTunDevice(name string, address wgaddr.Address, port int, key string, mtu
  		key:     key,
  		mtu:     mtu,
  		iceBind: iceBind,
@@ -457,7 +455,7 @@ index 4e9dd1eac..31794e702 100644
  	}
  }
  
-@@ -107,7 +109,7 @@ func (t *TunDevice) Create() (WGConfigurer, error) {
+@@ -125,7 +127,7 @@ func (t *TunDevice) Create() (WGConfigurer, error) {
  		return nil, fmt.Errorf("error assigning ip: %s", err)
  	}
  
@@ -466,6 +464,25 @@ index 4e9dd1eac..31794e702 100644
  	err = t.configurer.ConfigureInterface(t.key, t.port)
  	if err != nil {
  		t.device.Close()
+diff --git a/client/iface/device/device_windows.go.rej b/client/iface/device/device_windows.go.rej
+new file mode 100644
+index 000000000..e452e2dfc
+--- /dev/null
++++ b/client/iface/device/device_windows.go.rej
+@@ -0,0 +1,13 @@
++diff a/client/iface/device/device_windows.go b/client/iface/device/device_windows.go	(rejected hunks)
++@@ -30,9 +30,10 @@ type TunDevice struct {
++ 	filteredDevice  *FilteredDevice
++ 	udpMux          *udpmux.UniversalUDPMuxDefault
++ 	configurer      WGConfigurer
+++	amneziaConfig   configurer.AmneziaConfig
++ }
++ 
++-func NewTunDevice(name string, address wgaddr.Address, port int, key string, mtu uint16, iceBind *bind.ICEBind) *TunDevice {
+++func NewTunDevice(name string, address wgaddr.Address, port int, key string, mtu uint16, iceBind *bind.ICEBind, amneziaConfig configurer.AmneziaConfig) *TunDevice {
++ 	return &TunDevice{
++ 		name:    name,
++ 		address: address,
 diff --git a/client/iface/device/kernel_module_linux.go b/client/iface/device/kernel_module_linux.go
 index b28ddd36c..8a61e1ef1 100644
 --- a/client/iface/device/kernel_module_linux.go
@@ -480,7 +497,7 @@ index b28ddd36c..8a61e1ef1 100644
  	if os.Getenv(envDisableWireGuardKernel) == "true" {
  		log.Debugf("WireGuard kernel module disabled because the %s env is set to true", envDisableWireGuardKernel)
 diff --git a/client/iface/iface.go b/client/iface/iface.go
-index 1e1d8dcb7..1db09ef7c 100644
+index d5138b359..699d1ba1e 100644
 --- a/client/iface/iface.go
 +++ b/client/iface/iface.go
 @@ -20,6 +20,7 @@ import (
@@ -835,7 +852,7 @@ index 44c696fe2..7c2701b5a 100644
  		preSharedKey, err := wgtypes.ParseKey(config.PreSharedKey)
  		if err != nil {
 diff --git a/client/internal/engine.go b/client/internal/engine.go
-index 7d08f38a7..b457506d8 100644
+index 8f2c65c8c..b4092d41f 100644
 --- a/client/internal/engine.go
 +++ b/client/internal/engine.go
 @@ -37,6 +37,7 @@ import (
@@ -855,7 +872,7 @@ index 7d08f38a7..b457506d8 100644
  }
  
  // EngineServices holds the external service dependencies required by the Engine.
-@@ -1569,6 +1572,17 @@ func (e *Engine) updateConfig(conf *mgmProto.PeerConfig) error {
+@@ -1570,6 +1573,17 @@ func (e *Engine) updateConfig(conf *mgmProto.PeerConfig) error {
  		return ErrResetConnection
  	}
  
@@ -873,7 +890,7 @@ index 7d08f38a7..b457506d8 100644
  	if conf.GetSshConfig() != nil {
  		if err := e.updateSSH(conf.GetSshConfig()); err != nil {
  			log.Warnf("failed handling SSH server setup: %v", err)
-@@ -2448,13 +2462,14 @@ func (e *Engine) newWgIface() (*iface.WGIface, error) {
+@@ -2449,13 +2463,14 @@ func (e *Engine) newWgIface() (*iface.WGIface, error) {
  	transportNet := e.newStdNet()
  
  	opts := iface.WGIFaceOpts{
@@ -1036,10 +1053,10 @@ index 7fcf1cdde..a82870973 100644
    # Coturn
    coturn:
 diff --git a/infrastructure_files/getting-started-enterprise.sh b/infrastructure_files/getting-started-enterprise.sh
-index fa36ad44d..8c5f63fd2 100755
+index 111abd448..b0a24aad0 100755
 --- a/infrastructure_files/getting-started-enterprise.sh
 +++ b/infrastructure_files/getting-started-enterprise.sh
-@@ -854,6 +854,33 @@ NETBIRD_TRAEFIK_IP=${TRAEFIK_IP}
+@@ -855,6 +855,33 @@ NETBIRD_TRAEFIK_IP=${TRAEFIK_IP}
  # Image tags. Default to "latest"
  NETBIRD_DASHBOARD_TAG=${NETBIRD_DASHBOARD_TAG:-latest}
  NETBIRD_SERVER_TAG=${NETBIRD_SERVER_TAG:-latest}
@@ -1073,7 +1090,7 @@ index fa36ad44d..8c5f63fd2 100755
  EOF
  
    if [[ "$NETBIRD_TRAFFIC_FLOW" == "yes" ]]; then
-@@ -1157,6 +1184,31 @@ EOF
+@@ -1158,6 +1185,31 @@ EOF
      environment:
        - NB_LICENSE_KEY=${NETBIRD_LICENSE_KEY}
        - NETBIRD_LICENSE_SERVER_BASE_URL=${NETBIRD_LICENSE_SERVER_BASE_URL}
@@ -1106,7 +1123,7 @@ index fa36ad44d..8c5f63fd2 100755
  EOF
    return
 diff --git a/infrastructure_files/getting-started.sh b/infrastructure_files/getting-started.sh
-index 6bc372880..88d297a88 100755
+index e8153dc09..0d771cb0c 100755
 --- a/infrastructure_files/getting-started.sh
 +++ b/infrastructure_files/getting-started.sh
 @@ -1188,6 +1188,32 @@ ${dashboard_appsec_middleware}      - traefik.http.routers.netbird-dashboard.pri
@@ -1209,10 +1226,10 @@ index 6bc372880..88d297a88 100755
        driver: "json-file"
        options:
 diff --git a/infrastructure_files/migrate-to-enterprise.sh b/infrastructure_files/migrate-to-enterprise.sh
-index 5b9dc0d1b..eaf2de16e 100755
+index 81c97a56b..f2903c2d3 100755
 --- a/infrastructure_files/migrate-to-enterprise.sh
 +++ b/infrastructure_files/migrate-to-enterprise.sh
-@@ -366,6 +366,31 @@ services:
+@@ -371,6 +371,31 @@ services:
      environment:
        NB_LICENSE_KEY: \${NB_LICENSE_KEY}
        NETBIRD_LICENSE_SERVER_BASE_URL: \${NETBIRD_LICENSE_SERVER_BASE_URL}
@@ -1245,7 +1262,7 @@ index 5b9dc0d1b..eaf2de16e 100755
  
    # An existing Postgres is already wired up by the operator's own compose file,
 diff --git a/infrastructure_files/migrate.sh b/infrastructure_files/migrate.sh
-index 972f838b9..ff966ea93 100755
+index faf001b17..4f588d46f 100755
 --- a/infrastructure_files/migrate.sh
 +++ b/infrastructure_files/migrate.sh
 @@ -907,6 +907,32 @@ services:
@@ -1697,7 +1714,7 @@ index 000000000..8a5a6d07b
 +	return os.Getenv(name) == "true"
 +}
 diff --git a/shared/management/proto/management.proto b/shared/management/proto/management.proto
-index 458c9722a..5d4592682 100644
+index 9961db6d5..e2f9457ff 100644
 --- a/shared/management/proto/management.proto
 +++ b/shared/management/proto/management.proto
 @@ -451,6 +451,9 @@ message PeerConfig {
@@ -1710,7 +1727,7 @@ index 458c9722a..5d4592682 100644
  }
  
  message AutoUpdateSettings {
-@@ -1379,3 +1382,73 @@ enum PQMLKEMMode {
+@@ -1385,3 +1388,73 @@ enum PQMLKEMMode {
    // Run ML-KEM and block traffic to a peer until the ML-KEM key is established.
    PQMLKEMModeStrict = 2;
  }
