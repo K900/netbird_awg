@@ -1,0 +1,24 @@
+diff --git a/netbird b/netbird
+index 1cbd780b..7f920036 160000
+--- a/netbird
++++ b/netbird
+@@ -1 +1 @@
+-Subproject commit 1cbd780bbed539a0e8bd2f62b201110f9f81ba8c
++Subproject commit 7f920036576bae1a448b00a38b97baaf83370429
+diff --git a/tool/src/main/java/io/netbird/client/tool/NetworkChangeNotifier.java b/tool/src/main/java/io/netbird/client/tool/NetworkChangeNotifier.java
+index d3e17923..d2a76fca 100644
+--- a/tool/src/main/java/io/netbird/client/tool/NetworkChangeNotifier.java
++++ b/tool/src/main/java/io/netbird/client/tool/NetworkChangeNotifier.java
+@@ -37,11 +37,7 @@ public void onNetworkChanged(String routes) {
+     }
+ 
+     @Override
+-    public void setInterfaceIP(String ip) {
+-    }
+-
+-    @Override
+-    public void setInterfaceIPv6(String ip) {
++    public void setInterfaceIP(String ip, String ipv6) {
+     }
+ 
+     public void addRouteChangeListener(RouteChangeListener routeChangeListener) {
